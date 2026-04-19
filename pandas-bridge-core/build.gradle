@@ -1,0 +1,21 @@
+plugins {
+    id 'java-library'
+    id 'org.graalvm.python' version '25.0.2'
+}
+
+dependencies {
+    api 'org.graalvm.sdk:graal-sdk:25.0.2'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.2'
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+}
+
+graalPy {
+    resourceDirectory = 'GRAALPY-VFS/org.example/pandas-bridge-core'
+    packages = [
+            'requests==2.32.3',
+            'PyYAML==6.0.2',
+            'jsonschema==4.23.0',
+            'numpy',
+            'pandas',
+    ] as Set
+}

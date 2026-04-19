@@ -1,0 +1,36 @@
+group = 'org.example'
+version = '1.0-SNAPSHOT'
+
+def graalPyVenvLauncher = (findProperty('graalpyVenvLauncher') ?: System.getenv('GRAALPY_VENV_LAUNCHER'))
+if (graalPyVenvLauncher != null && !graalPyVenvLauncher.toString().isBlank()) {
+    System.setProperty('graalpy.vfs.venvLauncher', graalPyVenvLauncher.toString())
+}
+
+allprojects {
+    group = 'org.example'
+    version = '1.0-SNAPSHOT'
+
+    repositories {
+        mavenCentral()
+    }
+}
+
+subprojects {
+    apply plugin: 'java'
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
+        }
+    }
+
+    dependencies {
+        testImplementation platform('org.junit:junit-bom:5.10.0')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    test {
+        useJUnitPlatform()
+    }
+}

@@ -1,0 +1,3 @@
+rootProject.name = 'GraalPyPet'
+include 'pandas-bridge-core'
+include 'demo-app'
