@@ -2,9 +2,7 @@ package org.example.pandas.api;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -12,50 +10,62 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PandasSessionNullAndEmptyIntegrationTest {
 
+    record NullableIntWithGroup(Integer a, String group) {}
+
+    record NullableInt(Integer b) {}
+
+    record SingleGroup(String group) {}
+
+    record SingleInt(int a) {}
+
+    record EmptyRow() {}
+
     @Test
     void fromRowsPreservesNullValues() {
-        List<Map<String, Object>> rows = List.of(
-                row("a", 1, "group", "x"),
-                row("a", 2, "group", null)
-        );
+        var df = SharedPandasSession.SESSION.fromRows(List.of(
+                new NullableIntWithGroup(1, "x"),
+                new NullableIntWithGroup(2, null)
+        ), NullableIntWithGroup.class);
 
-        var result = SharedPandasSession.SESSION.fromRows(rows);
+        var result = df.toList();
 
-        assertEquals(2, result.rows().size());
-        assertEquals("x", result.rows().get(0).get("group"));
-        assertNull(result.rows().get(1).get("group"));
+        assertEquals(2, result.size());
+        assertEquals("x", result.get(0).group());
+        assertNull(result.get(1).group());
     }
 
     @Test
     void filterEqualsCanMatchNullValues() {
-        List<Map<String, Object>> rows = List.of(
-                row("a", 1, "group", "x"),
-                row("a", 2, "group", null),
-                row("a", 3, "group", "y")
-        );
+        var df = SharedPandasSession.SESSION.fromRows(List.of(
+                new NullableIntWithGroup(1, "x"),
+                new NullableIntWithGroup(2, null),
+                new NullableIntWithGroup(3, "y")
+        ), NullableIntWithGroup.class);
 
-        var result = SharedPandasSession.SESSION.filterEquals(rows, "group", null);
+        var result = df.filterEquals("group", null).toList();
 
-        assertEquals(1, result.rows().size());
-        assertEquals(2, result.rows().get(0).get("a"));
-        assertNull(result.rows().get(0).get("group"));
+        assertEquals(1, result.size());
+        assertEquals(2, result.get(0).a());
+        assertNull(result.get(0).group());
     }
 
     @Test
     void sumAndMeanIgnoreMissingNumericValues() {
-        List<Map<String, Object>> rows = List.of(
-                row("b", 10),
-                row("b", null),
-                row("b", 30)
-        );
+        var df = SharedPandasSession.SESSION.fromRows(List.of(
+                new NullableInt(10),
+                new NullableInt(null),
+                new NullableInt(30)
+        ), NullableInt.class);
 
-        assertEquals(40, SharedPandasSession.SESSION.sumColumn(rows, "b"));
-        assertEquals(20.0, SharedPandasSession.SESSION.meanColumn(rows, "b"));
+        assertEquals(40, df.sumColumn("b"));
+        assertEquals(20.0, df.meanColumn("b"));
     }
 
     @Test
     void describeEmptyTableReturnsEmptyStatistics() {
-        var result = SharedPandasSession.SESSION.describe(List.of());
+        var df = SharedPandasSession.SESSION.fromRows(List.of(), EmptyRow.class);
+
+        var result = df.describe();
 
         assertTrue(result.numericColumns().isEmpty());
         assertTrue(result.categoricalColumns().isEmpty());
@@ -63,13 +73,13 @@ class PandasSessionNullAndEmptyIntegrationTest {
 
     @Test
     void describeWithMissingValuesStillProducesNumericAndCategoricalStatistics() {
-        List<Map<String, Object>> rows = List.of(
-                row("a", 1, "group", "x"),
-                row("a", null, "group", "x"),
-                row("a", 3, "group", null)
-        );
+        var df = SharedPandasSession.SESSION.fromRows(List.of(
+                new NullableIntWithGroup(1, "x"),
+                new NullableIntWithGroup(null, "x"),
+                new NullableIntWithGroup(3, null)
+        ), NullableIntWithGroup.class);
 
-        var result = SharedPandasSession.SESSION.describe(rows);
+        var result = df.describe();
 
         assertEquals(1, result.numericColumns().size());
         assertEquals(1, result.categoricalColumns().size());
@@ -81,12 +91,12 @@ class PandasSessionNullAndEmptyIntegrationTest {
 
     @Test
     void describeEmptyNumericColumnSetDoesNotThrow() {
-        List<Map<String, Object>> rows = List.of(
-                row("group", "x"),
-                row("group", "y")
-        );
+        var df = SharedPandasSession.SESSION.fromRows(List.of(
+                new SingleGroup("x"),
+                new SingleGroup("y")
+        ), SingleGroup.class);
 
-        var result = SharedPandasSession.SESSION.describe(rows);
+        var result = df.describe();
 
         assertTrue(result.numericColumns().isEmpty());
         assertEquals(1, result.categoricalColumns().size());
@@ -94,22 +104,14 @@ class PandasSessionNullAndEmptyIntegrationTest {
 
     @Test
     void describeEmptyCategoricalColumnSetDoesNotThrow() {
-        List<Map<String, Object>> rows = List.of(
-                row("a", 1),
-                row("a", 2)
-        );
+        var df = SharedPandasSession.SESSION.fromRows(List.of(
+                new SingleInt(1),
+                new SingleInt(2)
+        ), SingleInt.class);
 
-        var result = SharedPandasSession.SESSION.describe(rows);
+        var result = df.describe();
 
         assertEquals(1, result.numericColumns().size());
         assertTrue(result.categoricalColumns().isEmpty());
-    }
-
-    private static Map<String, Object> row(Object... keyValues) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        for (int i = 0; i < keyValues.length; i += 2) {
-            row.put((String) keyValues[i], keyValues[i + 1]);
-        }
-        return row;
     }
 }

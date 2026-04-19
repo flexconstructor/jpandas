@@ -3,7 +3,6 @@ package org.example.pandas.api;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -11,15 +10,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PandasSessionDescribeIntegrationTest {
 
+    record NumericRow(int a, int b) {}
+
+    record CategoricalRow(String group, String city) {}
+
+    record MixedRow(int a, int b, String group) {}
+
     @Test
     void describeReturnsNumericStatisticsForNumericOnlyTable() {
-        List<Map<String, Object>> rows = List.of(
-                Map.of("a", 1, "b", 10),
-                Map.of("a", 2, "b", 20),
-                Map.of("a", 3, "b", 30)
-        );
+        var df = SharedPandasSession.SESSION.fromRows(List.of(
+                new NumericRow(1, 10),
+                new NumericRow(2, 20),
+                new NumericRow(3, 30)
+        ), NumericRow.class);
 
-        var result = SharedPandasSession.SESSION.describe(rows);
+        var result = df.describe();
 
         assertEquals(2, result.numericColumns().size());
         assertTrue(result.categoricalColumns().isEmpty());
@@ -54,13 +59,13 @@ class PandasSessionDescribeIntegrationTest {
 
     @Test
     void describeReturnsCategoricalStatisticsForCategoricalOnlyTable() {
-        List<Map<String, Object>> rows = List.of(
-                Map.of("group", "x", "city", "Berlin"),
-                Map.of("group", "y", "city", "Paris"),
-                Map.of("group", "x", "city", "Berlin")
-        );
+        var df = SharedPandasSession.SESSION.fromRows(List.of(
+                new CategoricalRow("x", "Berlin"),
+                new CategoricalRow("y", "Paris"),
+                new CategoricalRow("x", "Berlin")
+        ), CategoricalRow.class);
 
-        var result = SharedPandasSession.SESSION.describe(rows);
+        var result = df.describe();
 
         assertTrue(result.numericColumns().isEmpty());
         assertEquals(2, result.categoricalColumns().size());
@@ -87,13 +92,13 @@ class PandasSessionDescribeIntegrationTest {
 
     @Test
     void describeReturnsMixedStatisticsForMixedTable() {
-        List<Map<String, Object>> rows = List.of(
-                Map.of("a", 1, "b", 10, "group", "x"),
-                Map.of("a", 2, "b", 20, "group", "y"),
-                Map.of("a", 3, "b", 30, "group", "x")
-        );
+        var df = SharedPandasSession.SESSION.fromRows(List.of(
+                new MixedRow(1, 10, "x"),
+                new MixedRow(2, 20, "y"),
+                new MixedRow(3, 30, "x")
+        ), MixedRow.class);
 
-        var result = SharedPandasSession.SESSION.describe(rows);
+        var result = df.describe();
 
         assertEquals(2, result.numericColumns().size());
         assertEquals(1, result.categoricalColumns().size());
